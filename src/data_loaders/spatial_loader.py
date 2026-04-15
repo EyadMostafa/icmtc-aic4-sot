@@ -24,18 +24,18 @@ class SpatialLoader(Dataset):
 
         # Template (Z)
         self.template_transform = A.Compose([
-            A.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1, p=0.2),
+            A.ColorJitter(brightness=0.05, contrast=0.05, saturation=0.05, p=0.2),
         ], bbox_params=A.BboxParams(format='coco', label_fields=[]))
 
         # Search (X)
         self.search_transform = A.Compose([
-            A.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3, p=0.5),
+            A.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.15, hue=0.1, p=0.3),
             # Simulates UAV vibration and rapid motion
-            A.MotionBlur(blur_limit=7, p=0.3), 
+            A.MotionBlur(blur_limit=(3, 7), p=0.3), 
             # Random Erasing: Forces network to learn partial features
             A.CoarseDropout(max_holes=1, max_height=30, max_width=30, p=0.2),
             # Simulates drone roll
-            A.SafeRotate(limit=15, p=0.2)
+            A.SafeRotate(limit=15, p=0.2),
         ], bbox_params=A.BboxParams(format='coco', label_fields=[]))
 
     def __len__(self):
