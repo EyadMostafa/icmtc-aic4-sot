@@ -6,7 +6,7 @@ class SiamCARTargetGenerator:
     Maps GT boxes to (l, t, r, b) and calculates Center-ness without 
     redundant box-shrinking constraints.
     """
-    def __init__(self, grid_size=25, stride=8):
+    def __init__(self, grid_size=26, stride=8):
         self.grid_size = grid_size
         self.stride = stride
         
