@@ -14,7 +14,7 @@ class SiamCARTargetGenerator:
         offset = stride // 2 
         shift = torch.arange(0, grid_size) * stride + offset
         
-        # Grid coordinates [25, 25]
+        # Grid coordinates [26, 26s]
         self.grid_y, self.grid_x = torch.meshgrid(shift, shift, indexing='ij')
 
     def to(self, device):
@@ -34,7 +34,6 @@ class SiamCARTargetGenerator:
         x2 = x1 + w
         y2 = y1 + h
         
-        # Expand grids for broadcasting
         grid_x = self.grid_x.unsqueeze(0)
         grid_y = self.grid_y.unsqueeze(0)
         
