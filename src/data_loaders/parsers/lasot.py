@@ -75,6 +75,23 @@ class LaSOTParser:
             
         print(f"{subset.upper()} Cache complete: {len(self.valid_seq_keys)} sequences indexed.")
 
+    def get_img_path(self, seq_key, frame_idx):
+        """
+        Standardized image access for LaSOT evaluation.
+        LaSOT structure: seq_path / 'img' / 00000001.jpg
+        """
+        if seq_key not in self.cache:
+            return None
+            
+        seq_data = self.cache[seq_key]
+        seq_path = seq_data['path']
+        
+        # LaSOT uses 8-digit padding inside an 'img' folder
+        img_name = f"{(frame_idx + 1):08d}.jpg"
+        img_path = seq_path / 'img' / img_name
+        
+        return str(img_path) if img_path.exists() else None
+
     def sample_pair(self, min_frame_gap=10, max_frame_gap=500, min_area=100):
         """
         Samples a Template (Z) and a Search (X) frame from a random sequence.

@@ -63,6 +63,22 @@ class ContestParser:
             
         print(f"Kaggle SOT ({self.subset}) Cache complete: {len(self.valid_seq_keys)} valid sequences secured.")
 
+    def get_img_path(self, seq_key, frame_idx):
+        """
+        Sequential image access for the AIC4 Competition Dataset.
+        Structure: seq_path / 'img' / 00000001.jpg
+        """
+        if seq_key not in self.cache:
+            return None
+            
+        seq_data = self.cache[seq_key]
+        seq_path = seq_data['path']
+        
+        img_name = f"{(frame_idx + 1):08d}.jpg"
+        img_path = seq_path / 'img' / img_name
+        
+        return str(img_path) if img_path.exists() else None
+
     def sample_pair(self, min_frame_gap=10, max_frame_gap=100):
         max_retries = 100
 

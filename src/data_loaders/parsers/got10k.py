@@ -70,11 +70,23 @@ class GOT10kParser:
                 failed_count += 1
                 continue
                 
-        # OBSERVABILITY FIREWALLS
         if failed_count > 0:
-            print(f"⚠️ WARNING: {failed_count} sequences dropped due to extreme corruption/missing files.")
+            print(f"WARNING: {failed_count} sequences dropped due to extreme corruption/missing files.")
             
         print(f"✅ GOT-10k ({self.subset}) Cache complete: {len(self.valid_seq_keys)} valid sequences secured.")
+
+    def get_img_path(self, seq_key, frame_idx):
+        """
+        Provides sequential image access for the Evaluation Loop.
+        """
+        if seq_key not in self.cache:
+            return None
+            
+        seq_path = self.cache[seq_key]['path']
+        img_name = f"{(frame_idx + 1):08d}.jpg"
+        img_path = seq_path / img_name
+        
+        return str(img_path) if img_path.exists() else None
 
     def sample_pair(self, min_frame_gap=10, max_frame_gap=100):
         max_retries = 100
