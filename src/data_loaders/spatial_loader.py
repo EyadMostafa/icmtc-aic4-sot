@@ -141,7 +141,6 @@ class SpatialLoader(Dataset):
         if x_trans['bboxes']:
             local_bbox_x = np.array(x_trans['bboxes'][0], dtype=np.float32)
 
-        # 8. Tensorization for A100 DMA
         return {
             'template': torch.from_numpy(crop_z).permute(2,0,1).float() / 255.0,
             'search': torch.from_numpy(crop_x).permute(2,0,1).float() / 255.0,
