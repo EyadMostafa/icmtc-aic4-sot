@@ -73,9 +73,6 @@ class SiamCARTracker:
             
             cen = torch.sigmoid(cen).squeeze().cpu().numpy().flatten()
             reg = reg.squeeze().reshape(4, -1).cpu().numpy()
-
-        # Convert feature-map regression values to 255x255 crop pixels
-        reg = reg * self.stride
         
         # Convert prev_size from Image Pixels to 255x255 Crop Pixels for the penalty
         scale_to_crop = 255.0 / s_x
@@ -85,16 +82,35 @@ class SiamCARTracker:
         
         q_y, q_x = np.unravel_index(q_idx, (self.feat_size, self.feat_size))
         
-        grid_center = (self.feat_size - 1) / 2.0
-        offset_x = (q_x - grid_center) * self.stride
-        offset_y = (q_y - grid_center) * self.stride
+        # 2. FIX THE GEOMETRIC PHASE SHIFT
+        # Perfectly invert the target_generator.py physical mapping
+        grid_x_crop = q_x * self.stride + (self.stride // 2)
+        grid_y_crop = q_y * self.stride + (self.stride // 2)
         
-        res_x = offset_x + (r - l) * 0.5
-        res_y = offset_y + (b - t) * 0.5
+        # Calculate the predicted center of the object in 255x255 crop coordinates
+        cx_crop = grid_x_crop + (r - l) * 0.5
+        cy_crop = grid_y_crop + (b - t) * 0.5
         
+        # Calculate the shift relative to the physical center of the 255x255 crop (127.5)
+        res_x = cx_crop - 127.5
+        res_y = cy_crop - 127.5
+
+        if not hasattr(self, 'debug_printed'):
+            print("\n" + "="*30)
+            print("=== FRAME 1 TELEMETRY === ")
+            print(f"1. Max Cls Score:  {cls.max():.4f} | Mean Cls: {cls.mean():.4f}")
+            print(f"2. Max Cen Score:  {cen.max():.4f} | Mean Cen: {cen.mean():.4f}")
+            print(f"3. Grid Chosen:    (x: {q_x}, y: {q_y})")
+            print(f"4. Raw Box (l,t,r,b): {l:.2f}, {t:.2f}, {r:.2f}, {b:.2f}")
+            print(f"5. Shift (res_x, y):  {res_x:.2f}, {res_y:.2f}")
+            print(f"6. Crop Scale (s_x):  {s_x:.2f}")
+            print("==========================" + "\n")
+            self.debug_printed = True
+        
+        # Map the shift back to original Image Pixels
         scale = s_x / 255.0
         
-        # Smooth the size to prevent jitter (standard tracking practice)
+        # Smooth the size to prevent jitter
         lr = 0.35 
 
         prev_center = self.center_pos.copy()
@@ -106,7 +122,7 @@ class SiamCARTracker:
         self.center_pos = new_center * lr + prev_center * (1 - lr)
         self.size = new_size * lr + prev_size * (1 - lr)
 
-        # safe measures
+        # The Anti-Explosion Clamps
         image_h, image_w = image.shape[:2]
         max_size = np.array([image_w, image_h]) * 1.5
         min_size = np.array([10.0, 10.0])
