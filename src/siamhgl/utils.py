@@ -8,7 +8,7 @@ from torch.amp import autocast, GradScaler
 from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
-def build_a100_dataloader(dataset, batch_size=128):
+def build_a100_dataloader(dataset, batch_size=128, num_workers=8):
     """
     Configured to prevent CPU bottlenecking.
     """
@@ -16,7 +16,7 @@ def build_a100_dataloader(dataset, batch_size=128):
         dataset,
         batch_size=batch_size,
         shuffle=True,
-        num_workers=8,        # Dedicate 8 CPU cores to image decoding
+        num_workers=num_workers, # Dedicate CPU cores to image decoding
         pin_memory=True,      # Locks pageable RAM forfast PCI-e transfers
         prefetch_factor=4,    # CPUs prepare 4 batches in advance
         drop_last=True        # Prevents BN instability on a partial final batch
