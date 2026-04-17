@@ -33,10 +33,10 @@ class SpatialLoader(Dataset):
             # Simulates UAV vibration and rapid motion
             A.MotionBlur(blur_limit=(3, 7), p=0.3), 
             # Random Erasing: Forces network to learn partial features
-            A.CoarseDropout(max_holes=1, max_height=dropout_size, max_width=dropout_size, p=0.2),
+            # A.CoarseDropout(max_holes=1, max_height=dropout_size, max_width=dropout_size, p=0.2),
             # Simulates drone roll
             A.SafeRotate(limit=15, p=0.2),
-        ], bbox_params=A.BboxParams(format='coco', label_fields=[]))
+        ], bbox_params=A.BboxParams(format='coco', label_fields=[], min_visibility=0.2))
 
     def __len__(self):
         return self.epoch_length
