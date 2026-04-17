@@ -92,12 +92,24 @@ class SiamCARTracker:
         
         scale = s_x / 255.0
         
-        self.center_pos += np.array([res_x, res_y]) * scale
-        self.size = np.array([l + r, t + b]) * scale
-        
         # Smooth the size to prevent jitter (standard tracking practice)
         lr = 0.35 
-        self.size = self.size * lr + self.size * (1 - lr)
+
+        prev_center = self.center_pos.copy()
+        prev_size = self.size.copy()
+
+        new_center = prev_center + np.array([res_x, res_y]) * scale
+        new_size = np.array([l + r, t + b]) * scale
+
+        self.center_pos = new_center * lr + prev_center * (1 - lr)
+        self.size = new_size * lr + prev_size * (1 - lr)
+
+        # safe measures
+        image_h, image_w = image.shape[:2]
+        max_size = np.array([image_w, image_h]) * 1.5
+        min_size = np.array([10.0, 10.0])
+        self.size = np.clip(self.size, a_min=min_size, a_max=max_size)
+
         
         return [
             self.center_pos[0] - self.size[0]/2, 
