@@ -21,9 +21,14 @@ class SiamCARTracker:
         """Crops and normalizes the search/template region."""
         crop = cv2.getRectSubPix(image, (int(original_sz), int(original_sz)), center)
         crop = cv2.resize(crop, (model_sz, model_sz))
-        crop = crop.transpose(2, 0, 1)
-        crop = torch.from_numpy(crop).float().unsqueeze(0).to(self.device)
-        return (crop - 128.0) / 255.0
+        
+        crop = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
+        
+        crop = crop.transpose(2, 0, 1) # HWC -> CHW
+        crop = torch.from_numpy(crop).unsqueeze(0).to(self.device)
+        
+        # SpatialLoader Normalization: Strictly [0.0, 1.0]
+        return crop.float() / 255.0
 
     def init(self, image, bbox):
         """FRAME 0: Initialize the template (z)"""
@@ -110,6 +115,8 @@ class SiamCARTracker:
         min_size = np.array([10.0, 10.0])
         self.size = np.clip(self.size, a_min=min_size, a_max=max_size)
 
+        self.center_pos[0] = np.clip(self.center_pos[0], 0, image_w)
+        self.center_pos[1] = np.clip(self.center_pos[1], 0, image_h)
         
         return [
             self.center_pos[0] - self.size[0]/2, 
