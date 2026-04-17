@@ -37,7 +37,7 @@ class SiamCARTracker:
         z_crop = self._get_subwindow(image, self.center_pos, 127, s_z)
         
         with torch.no_grad():
-            self.template_features = self.model.neck(self.model.backbone(z_crop))
+            self.template_features = self.model.backbone(z_crop)
 
     def track(self, image):
         """FRAME N: Track the object with Competition Defenses"""
@@ -61,13 +61,15 @@ class SiamCARTracker:
             x_crop = torch.sign(x_crop) * torch.pow(torch.abs(x_crop), 0.5) 
         
         with torch.no_grad():
-            x_f = self.model.neck(self.model.backbone(x_crop))
-            cls, cen, reg = self.model.head(self.template_features, x_f)
+            x_features = self.model.backbone(x_crop)
+            
+            correlated_features = self.model.neck(self.template_features, x_features)
+            
+            cls, cen, reg = self.model.head(correlated_features)
             
             cls = torch.sigmoid(cls).squeeze().cpu().numpy().flatten()
             cen = torch.sigmoid(cen).squeeze().cpu().numpy().flatten()
-            
-            reg = reg.squeeze().reshape(4, -1).cpu().numpy() 
+            reg = reg.squeeze().reshape(4, -1).cpu().numpy()
 
         l, t, r, b, q_idx = self.inference.track_frame(cls, cen, reg, self.size)
         
