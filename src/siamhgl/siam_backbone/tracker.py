@@ -2,6 +2,8 @@ import torch
 import cv2
 import numpy as np
 
+import torch.nn.functional as F
+
 class SiamCARTracker:
     def __init__(self, model, inference_engine, device='cuda', feat_size=26, stride=8):
         self.model = model.to(device).eval()
@@ -67,13 +69,15 @@ class SiamCARTracker:
             
             cls, cen, reg = self.model.head(correlated_features)
             
-            cls = torch.sigmoid(cls).squeeze().cpu().numpy().flatten()
+            cls = F.softmax(cls, dim=1)
+            cls = cls[:, 1, :, :]  # Slice Channel 1
+            cls = cls.squeeze().cpu().numpy().flatten()
+            
             cen = torch.sigmoid(cen).squeeze().cpu().numpy().flatten()
             reg = reg.squeeze().reshape(4, -1).cpu().numpy()
 
         l, t, r, b, q_idx = self.inference.track_frame(cls, cen, reg, self.size)
         
-        # FIX 3: The Physical Grid Stride Offset
         # 1. Find the 2D coordinates of the winning grid point
         q_y, q_x = np.unravel_index(q_idx, (self.feat_size, self.feat_size))
         
