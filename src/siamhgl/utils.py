@@ -59,7 +59,8 @@ def main_training_loop(
     # State
     start_epoch=0,
     best_val_loss=float('inf'),
-    enable_early_stopping=False
+    enable_early_stopping=False,
+    early_stopping_continue=False
 ):
     drive_ckpt_dir = os.path.join(base_drive_dir, "checkpoints", phase_name)
     drive_log_dir = os.path.join(base_drive_dir, "runs", phase_name)
@@ -120,12 +121,15 @@ def main_training_loop(
             torch.save(checkpoint, local_best_path)
             shutil.copy(local_best_path, os.path.join(drive_ckpt_dir, "siamcar_best.pth"))
         else:
-            epochs_without_improvement += 1
-            if enable_early_stopping:
-                print(f"No improvement. Patience: {epochs_without_improvement}/{patience}")
-                if epochs_without_improvement >= patience:
-                    print(f"Early Stopping Triggered at Epoch {epoch}")
-                    break
+            if epochs_without_improvement < patience:
+                epochs_without_improvement += 1
+                if enable_early_stopping:
+                    print(f"No improvement. Patience: {epochs_without_improvement}/{patience}")
+                    if epochs_without_improvement >= patience:
+                        print(f"Early Stopping Triggered at Epoch {epoch}")
+                        if early_stopping_continue:
+                            shutil.copy(local_last_path, os.path.join(drive_ckpt_dir, "siamcar_early_stopped.pth"))
+                        else: break
 
         if epoch % sync_frequency == 0 or epoch == epochs:
             shutil.copy(local_last_path, os.path.join(drive_ckpt_dir, "siamcar_last.pth"))
