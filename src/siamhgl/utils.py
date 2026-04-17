@@ -22,69 +22,6 @@ def build_a100_dataloader(dataset, batch_size=128, num_workers=8):
         drop_last=True        # Prevents BN instability on a partial final batch
     )
 
-def train_epoch(model, dataloader, target_generator, criterion, optimizer, scaler, device, epoch):
-    model.train()
-    model.backbone.freeze_bn() 
-    
-    total_loss = 0.0
-    
-    for batch_idx, batch in enumerate(dataloader):
-        template = batch['template'].to(device, non_blocking=True)
-        search = batch['search'].to(device, non_blocking=True)
-        search_bbox = batch['search_bbox'].to(device, non_blocking=True)
-        
-        labels, reg_targets, cen_targets = target_generator(search_bbox)
-        
-        optimizer.zero_grad(set_to_none=True)
-        
-        with autocast(device_type='cuda', dtype=torch.float16):
-            out_cls, out_cen, out_reg = model(template, search)
-            
-            loss_dict = criterion(
-                out_cls, out_cen, out_reg, 
-                labels, reg_targets, cen_targets
-            )
-            loss = loss_dict['total_loss']
-        
-        scaler.scale(loss).backward()
-        scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
-        
-        scaler.step(optimizer)
-        scaler.update()
-        
-        total_loss += loss.item()
-        
-        if batch_idx % 50 == 0:
-            print(f"Epoch {epoch} | Batch {batch_idx}/{len(dataloader)} | "
-                  f"Loss: {loss.item():.4f} | "
-                  f"Cls: {loss_dict['loss_cls'].item():.4f} | "
-                  f"Reg: {loss_dict['loss_reg'].item():.4f}")
-
-    return total_loss / len(dataloader)
-
-@torch.no_grad()
-def validate_epoch(model, dataloader, target_generator, criterion, device):
-    model.eval()
-    val_loss = 0.0
-    num_batches = len(dataloader)
-
-    for batch in dataloader:
-        template = batch['template'].to(device, non_blocking=True)
-        search = batch['search'].to(device, non_blocking=True)
-        search_bbox = batch['search_bbox'].to(device, non_blocking=True)
-
-        labels, reg_targets, cen_targets = target_generator(search_bbox)
-
-        with autocast(device_type='cuda', dtype=torch.float16):
-            out_cls, out_cen, out_reg = model(template, search)
-            loss_dict = criterion(out_cls, out_cen, out_reg, labels, reg_targets, cen_targets)
-            loss = loss_dict['total_loss']
-
-        val_loss += loss.item()
-
-    return val_loss / num_batches
-
 def get_lr_multiplier(epoch, warmup_epochs=5, total_epochs=50, min_lr_mult=0.01):
     """
     Exact Clamped Cosine Decay Schedule logic.
@@ -101,6 +38,8 @@ def get_lr_multiplier(epoch, warmup_epochs=5, total_epochs=50, min_lr_mult=0.01)
 
 def main_training_loop(
     model,
+    train_epoch_func,
+    val_epoch_func,
     train_loader,
     val_loader,
     target_generator,
@@ -145,8 +84,8 @@ def main_training_loop(
 
     for epoch in range(start_epoch + 1, epochs + 1):
         
-        train_loss = train_epoch(model, train_loader, target_generator, criterion, optimizer, scaler, device, epoch)
-        val_loss = validate_epoch(model, val_loader, target_generator, criterion, device)
+        train_loss = train_epoch_func(model, train_loader, target_generator, criterion, optimizer, scaler, device, epoch)
+        val_loss = val_epoch_func(model, val_loader, target_generator, criterion, device)
         
         current_lr = optimizer.param_groups[0]['lr']
         scheduler.step()
@@ -171,7 +110,7 @@ def main_training_loop(
         
         print(f"Ep {epoch}/{epochs} | Loss: T={train_loss:.4f} V={val_loss:.4f} | LR: {current_lr:.2e}")
 
-        # 5. Best Model Logic & Drive Sync
+        # Best Model Logic & Drive Sync
         if val_loss < best_val_loss:
             print(f"New Best: {best_val_loss:.4f} -> {val_loss:.4f}. Syncing Drive.")
             best_val_loss = val_loss
@@ -192,6 +131,8 @@ def main_training_loop(
             shutil.copy(local_last_path, os.path.join(drive_ckpt_dir, "siamcar_last.pth"))
             shutil.copytree(local_log_dir, drive_log_dir, dirs_exist_ok=True)
 
+    shutil.copy(local_last_path, os.path.join(drive_ckpt_dir, "siamcar_last.pth"))
+    shutil.copytree(local_log_dir, drive_log_dir, dirs_exist_ok=True)
     writer.close()
     print(f"{phase_name.upper()} Complete.")
     return best_val_loss
