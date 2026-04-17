@@ -11,7 +11,7 @@ class SpatialLoader(Dataset):
     Engineered for high-throughput Siamese training with 
     aerodynamic jitter and photometric robustness.
     """
-    def __init__(self, parsers_dict, probabilities=None, template_size=127, search_size=255, epoch_length=100_000):
+    def __init__(self, parsers_dict, probabilities=None, template_size=127, search_size=255, epoch_length=100_000, dropout_size=30):
         self.parsers = parsers_dict
         self.parser_keys = list(self.parsers.keys())
         
@@ -33,7 +33,7 @@ class SpatialLoader(Dataset):
             # Simulates UAV vibration and rapid motion
             A.MotionBlur(blur_limit=(3, 7), p=0.3), 
             # Random Erasing: Forces network to learn partial features
-            A.CoarseDropout(max_holes=1, max_height=30, max_width=30, p=0.2),
+            A.CoarseDropout(max_holes=1, max_height=dropout_size, max_width=dropout_size, p=0.2),
             # Simulates drone roll
             A.SafeRotate(limit=15, p=0.2),
         ], bbox_params=A.BboxParams(format='coco', label_fields=[]))
