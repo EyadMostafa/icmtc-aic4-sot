@@ -48,7 +48,7 @@ class SiamCARNeck(nn.Module):
         # Reshape back to standard batch format
         return response.view(batch, channels, response.shape[-2], response.shape[-1])
 
-    def forward(self, z_features, x_features):
+    def forward(self, z_features, x_features=None):
         """
         Args:
             z_features: List[Tensor] from Backbone for Template
