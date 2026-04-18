@@ -43,7 +43,7 @@ class ContestParser:
                     if bboxes[i][2] > 0 and bboxes[i][3] > 0
                 ]
                 
-                if len(valid_indices) >= 2:
+                if len(valid_indices) >= 1:
                     seq_name = seq_path.name
                     self.cache[seq_name] = {
                         'path': seq_path,
