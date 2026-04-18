@@ -95,17 +95,17 @@ class SiamCARTracker:
         res_x = cx_crop - 127.5
         res_y = cy_crop - 127.5
 
-        if not hasattr(self, 'debug_printed'):
-            print("\n" + "="*30)
-            print("=== FRAME 1 TELEMETRY === ")
-            print(f"1. Max Cls Score:  {cls.max():.4f} | Mean Cls: {cls.mean():.4f}")
-            print(f"2. Max Cen Score:  {cen.max():.4f} | Mean Cen: {cen.mean():.4f}")
-            print(f"3. Grid Chosen:    (x: {q_x}, y: {q_y})")
-            print(f"4. Raw Box (l,t,r,b): {l:.2f}, {t:.2f}, {r:.2f}, {b:.2f}")
-            print(f"5. Shift (res_x, y):  {res_x:.2f}, {res_y:.2f}")
-            print(f"6. Crop Scale (s_x):  {s_x:.2f}")
-            print("==========================" + "\n")
-            self.debug_printed = True
+        # if not hasattr(self, 'debug_printed'):
+        #     print("\n" + "="*30)
+        #     print("=== FRAME 1 TELEMETRY === ")
+        #     print(f"1. Max Cls Score:  {cls.max():.4f} | Mean Cls: {cls.mean():.4f}")
+        #     print(f"2. Max Cen Score:  {cen.max():.4f} | Mean Cen: {cen.mean():.4f}")
+        #     print(f"3. Grid Chosen:    (x: {q_x}, y: {q_y})")
+        #     print(f"4. Raw Box (l,t,r,b): {l:.2f}, {t:.2f}, {r:.2f}, {b:.2f}")
+        #     print(f"5. Shift (res_x, y):  {res_x:.2f}, {res_y:.2f}")
+        #     print(f"6. Crop Scale (s_x):  {s_x:.2f}")
+        #     print("==========================" + "\n")
+        #     self.debug_printed = True
         
         # Map the shift back to original Image Pixels
         scale = s_x / 255.0
